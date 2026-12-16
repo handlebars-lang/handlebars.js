@@ -186,6 +186,19 @@ describe('precompiler', function () {
     expect(log.match(/sourceMappingURL=/g).length).toBe(1);
   });
 
+  it('should output a map for an unnamed inline template', async function () {
+    await Precompiler.cli({
+      templates: [{ source: 'Hello {{name}}' }],
+      map: 'inline.js.map',
+    });
+
+    expect(file).toBe('inline.js.map');
+    const map = JSON.parse(content);
+    expect(map.sources).toEqual(['inline.handlebars']);
+    expect(map.mappings).not.toBe('');
+    expect(log).toContain('//# sourceMappingURL=inline.js.map');
+  });
+
   it('should output map with minification', async function () {
     await Precompiler.cli({
       templates: [emptyTemplate],
