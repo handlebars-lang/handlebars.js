@@ -502,4 +502,52 @@ describe('Regressions', function () {
         .toCompileTo('bar');
     });
   });
+
+  describe('GH-1831: Parent context in #each blocks', function () {
+    it('should keep the first item as the parent when iterating over @root', function () {
+      expectTemplate(
+        '{{#with this.[0]}}{{#each @root}}{{../this}}{{/each}}{{/with}}'
+      )
+        .withInput(['hallo', 'fisk'])
+        .toCompileTo('hallohallo');
+    });
+
+    it('should keep the with context when iterating over a parent property', function () {
+      expectTemplate(
+        '{{#with this.something.[0]}}{{#each ../something}}{{../this}}{{/each}}{{/with}}'
+      )
+        .withInput({ something: ['hallo', 'fisk'] })
+        .toCompileTo('hallohallo');
+    });
+
+    it('should keep the outer item when the first or second inner item matches it', function () {
+      expectTemplate(
+        '{{#each this}}{{#each @root}}[{{../this}},{{this}}]{{/each}}{{/each}}'
+      )
+        .withInput(['H', 'I'])
+        .toCompileTo('[H,H][H,I][I,H][I,I]');
+    });
+
+    it('should preserve both ancestors when an item is the same object as its parent', function () {
+      expectTemplate(
+        '{{#each items}}{{#each ../items}}[{{../../name}},{{../name}},{{name}}]{{/each}}{{/each}}'
+      )
+        .withInput({ name: 'root', items: [{ name: 'a' }, { name: 'b' }] })
+        .withCompileOptions({ data: false })
+        .toCompileTo('[root,a,a][root,a,b][root,b,a][root,b,b]');
+    });
+
+    it('should reuse the current depth for helpers that pass through the same object', function () {
+      expectTemplate(
+        '{{#each items}}{{#if true}}{{#unless false}}' +
+          '{{#pass as |item|}}{{../name}}/{{item.name}}{{/pass}}' +
+          '{{/unless}}{{/if}}{{/each}}'
+      )
+        .withInput({ name: 'root', items: [{ name: 'child' }] })
+        .withHelper('pass', function (options) {
+          return options.fn(this, { blockParams: [this] });
+        })
+        .toCompileTo('root/child');
+    });
+  });
 });
