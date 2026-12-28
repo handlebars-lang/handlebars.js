@@ -502,4 +502,32 @@ describe('Regressions', function () {
         .toCompileTo('bar');
     });
   });
+
+  describe('GH-2059: template containing NULL character', function () {
+    it('should evaluate literal NULL characters', function () {
+      expectTemplate('Hello \x00 {{name}}')
+        .withInput({ name: 'foo' })
+        .toCompileTo('Hello \x00 foo');
+    });
+
+    it('should preserve NULL characters in string literals', function () {
+      expectTemplate('{{#with "a\x00b"}}{{this}}{{/with}}').toCompileTo(
+        'a\x00b'
+      );
+    });
+
+    it('should preserve the escape prefix next to NULL characters', function () {
+      expectTemplate('Text \uE000 \x00 {{name}}')
+        .withInput({ name: 'foo' })
+        .toCompileTo('Text \uE000 \x00 foo');
+    });
+
+    it('should expose NULL characters in parsed ASTs', function () {
+      var ast = handlebarsEnv.parse('Hello \x00 {{name}}');
+      expect(ast.body[0].value).toBe('Hello \x00 ');
+
+      var rawAst = handlebarsEnv.parseWithoutProcessing('Hello \x00 {{name}}');
+      expect(rawAst.body[0].value).toBe('Hello \x00 ');
+    });
+  });
 });
