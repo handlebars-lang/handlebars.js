@@ -502,4 +502,34 @@ describe('Regressions', function () {
         .toCompileTo('bar');
     });
   });
+
+  it('should not treat identifiers containing `this` as scoped paths', function () {
+    expectTemplate('{{foo-this}} {{this-foo}}')
+      .withHelpers({
+        'foo-this': function () {
+          return 'helper1';
+        },
+        'this-foo': function () {
+          return 'helper2';
+        },
+      })
+      .toCompileTo('helper1 helper2');
+
+    expectTemplate(
+      '{{#with "ok" as |foo-this|}}{{foo-this}}{{/with}}'
+    ).toCompileTo('ok');
+
+    expectTemplate(
+      '{{#with "ok" as |this-foo|}}{{this-foo}}{{/with}}'
+    ).toCompileTo('ok');
+
+    expectTemplate('{{#each items}}{{foo-this}} {{this-foo}}{{/each}}')
+      .withCompileOptions({ compat: true })
+      .withInput({
+        'foo-this': 'parent1',
+        'this-foo': 'parent2',
+        items: [{}],
+      })
+      .toCompileTo('parent1 parent2');
+  });
 });

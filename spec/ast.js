@@ -103,6 +103,30 @@ describe('ast', function () {
         expect(AST.helpers.helperExpression({ type: 'HashPair' })).toBe(false);
       });
     });
+
+    describe('#scopedId', function () {
+      it('should detect dot and this scoped paths', function () {
+        expect(AST.helpers.scopedId({ original: '.' })).toBe(true);
+        expect(AST.helpers.scopedId({ original: './foo' })).toBe(true);
+        expect(AST.helpers.scopedId({ original: '..' })).toBe(true);
+        expect(AST.helpers.scopedId({ original: '../foo' })).toBe(true);
+        expect(AST.helpers.scopedId({ original: 'this' })).toBe(true);
+        expect(AST.helpers.scopedId({ original: 'this.foo' })).toBe(true);
+        expect(AST.helpers.scopedId({ original: 'this/foo' })).toBe(true);
+        expect(AST.helpers.scopedId({ original: 'this.#foo' })).toBe(true);
+      });
+
+      it('should not treat identifiers containing `this` as scoped', function () {
+        expect(AST.helpers.scopedId({ original: 'foo-this' })).toBe(false);
+        expect(AST.helpers.scopedId({ original: 'this-foo' })).toBe(false);
+        expect(AST.helpers.scopedId({ original: 'a-this-b' })).toBe(false);
+        expect(AST.helpers.scopedId({ original: 'foo.bar-this' })).toBe(false);
+        expect(AST.helpers.scopedId({ original: 'this:foo' })).toBe(false);
+        expect(AST.helpers.scopedId({ original: 'this?' })).toBe(false);
+        expect(AST.helpers.scopedId({ original: 'this_foo' })).toBe(false);
+        expect(AST.helpers.scopedId({ original: 'my_this' })).toBe(false);
+      });
+    });
   });
 
   describe('Line Numbers', function () {
