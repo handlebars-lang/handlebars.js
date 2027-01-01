@@ -475,6 +475,47 @@ describe('partials', function () {
       ).toThrow(Error, /"myPartial" could not/);
     });
 
+    it('should keep the same parent for inline partials with hash arguments inside #if', function () {
+      var partial =
+        '{{#*inline "item"}}{{#if true}}{{../name}}/{{name}}{{/if}}{{/inline}}' +
+        '{{> item name="override"}}';
+      var input = { name: 'parent', child: { name: 'child' } };
+
+      expectTemplate('{{#with child}}' + partial + '{{/with}}')
+        .withInput(input)
+        .toCompileTo('parent/override');
+      expectTemplate(
+        '{{#with child}}{{#if true}}' + partial + '{{/if}}{{/with}}'
+      )
+        .withInput(input)
+        .toCompileTo('parent/override');
+    });
+
+    it('should keep parent paths for inline partials with hash arguments on null items', function () {
+      expectTemplate(
+        '{{#with outer}}{{#each list}}{{#if true}}' +
+          '{{#*inline "item"}}{{name}}/{{../name}}/{{../../name}}{{/inline}}' +
+          '{{> item name="override"}}' +
+          '{{/if}}{{/each}}{{/with}}'
+      )
+        .withInput({ name: 'root', outer: { name: 'outer', list: [null] } })
+        .toCompileTo('override/outer/root');
+    });
+
+    it('should scope hash arguments to the selected inline partial context', function () {
+      expectTemplate(
+        '{{#with child}}{{#if true}}' +
+          '{{#*inline "item"}}{{#with detail}}{{../../name}}/{{../name}}{{/with}}{{/inline}}' +
+          '{{> item name="override"}} {{> item other name="explicit"}} {{> item}}' +
+          '{{/if}}{{/with}}'
+      )
+        .withInput({
+          name: 'parent',
+          child: { name: 'child', detail: {}, other: { detail: {} } },
+        })
+        .toCompileTo('parent/override child/explicit parent/child');
+    });
+
     it('should override global partials', function () {
       expectTemplate(
         '{{#*inline "myPartial"}}success{{/inline}}{{> myPartial}}'
